@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decision Tool - Gestion des Vulnérabilités</title>
+    <style>
+        /* === VARIABLES & THEME === */
+        :root {
+            --bg-color: #050a15;
+            --surface-color: #0f172a;
+            --surface-highlight: #1e293b;
+            --primary-color: #00f0ff;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+            --warning: #facc15;
+            --danger: #ef4444;
+            --border-radius: 8px;
+            --glow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        /* === GLOBAL STYLES === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        h1, h2, h3, h4 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--surface-highlight);
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            text-transform: uppercase;
+            text-shadow: var(--glow);
+        }
+
+        /* === FORM LAYOUT === */
+        .form-section {
+            background-color: var(--surface-color);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            border: 1px solid var(--surface-highlight);
+            margin-bottom: 40px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="text"], 
+        textarea, 
+        select,
+        input[type="range"] {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--bg-color);
+            border: 1px solid var(--surface-highlight);
+            color: var(--text-main);
+            border-radius: 4px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus, 
+        textarea:focus, 
+        select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: var(--glow);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider-value {
+            background: var(--surface-highlight);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+            min-width: 50px;
+            text-align: center;
+        }
+
+        button.btn-submit {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background-color: transparent;
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+            border-radius: var(--border-radius);
+            font-size: 1.2em;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        button.btn-submit:hover {
+            background-color: var(--primary-color);
+            color: var(--bg-color);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+
+        /* === RESULTS SECTION === */
+        #results {
+            display: none; /* Hidden initially */
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        .result-card {
+            background-color: var(--surface-color);
+            padding: 25px;
+            border-radius: var(--border-radius);
+            margin-bottom: 30px;
+            border: 1px solid var(--surface-highlight);
+        }
+
+        /* Six Hats Grid */
+        .hats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .hat {
+            padding: 20px;
+            border-radius: var(--border-radius);
+            background-color: var(--bg-color);
+            border-top: 4px solid;
+            position: relative;
+        }
+
+        .hat h4 { margin-bottom: 10px; color: var(--text-main); }
+        .hat.white { border-color: #ffffff; }
+        .hat.red { border-color: #ef4444; }
+        .hat.black { border-color: #64748b; } /* Adjusted for dark mode */
+        .hat.yellow { border-color: #eab308; }
+        .hat.green { border-color: #22c55e; }
+        .hat.blue { border-color: #3b82f6; }
+
+        /* BMC Grid */
+        .bmc-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: auto auto;
+            gap: 10px;
+            background-color: var(--surface-highlight);
+            padding: 10px;
+            border-radius: var(--border-radius);
+        }
+
+        .bmc-box {
+            background-color: var(--bg-color);
+            padding: 15px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        
+        .bmc-box h4 { font-size: 1em; margin-bottom: 8px; color: var(--text-muted); }
+        .bmc-partenaires { grid-column: 1 / 2; grid-row: 1 / 3; }
+        .bmc-activites { grid-column: 2 / 3; grid-row: 1 / 2; }
+        .bmc-ressources { grid-column: 2 / 3; grid-row: 2 / 3; }
+        .bmc-valeur { grid-column: 3 / 4; grid-row: 1 / 3; border: 1px solid var(--primary-color); }
+        .bmc-clients { grid-column: 4 / 6; grid-row: 1 / 3; }
+        .bmc-couts { grid-column: 1 / 4; grid-row: 3 / 4; margin-top: 10px; }
+        .bmc-benefices { grid-column: 4 / 6; grid-row: 3 / 4; margin-top: 10px; }
+
+        /* IMC Model */
+        .imc-steps {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .imc-step {
+            flex: 1;
+            background: var(--bg-color);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            border-left: 3px solid var(--primary-color);
+        }
+
+        /* Final Decision */
+        .decision-panel {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, var(--surface-color), #0a1128);
+            border: 2px solid var(--primary-color);
+            box-shadow: var(--glow);
+        }
+
+        .score-display {
+            font-size: 4em;
+            font-weight: bold;
+            margin: 20px 0;
+            color: var(--text-main);
+        }
+
+        .recommendation {
+            font-size: 2em;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding: 10px 20px;
+            border-radius: 50px;
+            display: inline-block;
+        }
+
+        .rec-lancer { color: var(--success); background: rgba(34, 197, 94, 0.1); border: 1px solid var(--success); }
+        .rec-ameliorer { color: var(--warning); background: rgba(250, 204, 21, 0.1); border: 1px solid var(--warning); }
+        .rec-rejeter { color: var(--danger); background: rgba(239, 68, 68, 0.1); border: 1px solid var(--danger); }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .grid-2 { grid-template-columns: 1fr; }
+            .form-group.full-width { grid-column: 1; }
+            .bmc-grid { display: flex; flex-direction: column; }
+            .imc-steps { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Cyber Decision Tool</h1>
+        <p>Gouvernance & Gestion des Vulnérabilités - Analyse Prédictive</p>
+    </header>
+
+    <section class="form-section">
+        <h2>Initialisation de l'Analyse</h2>
+        <form id="projectForm">
+            <div class="grid-2">
+                <div class="form-group full-width">
+                    <label for="nomProjet">Nom du projet</label>
+                    <input type="text" id="nomProjet" placeholder="Ex: Déploiement Qualys interne" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="contexte">Contexte</label>
+                    <textarea id="contexte" placeholder="Pourquoi ce projet ? (Ex: Audit récent échoué...)" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="objectifs">Objectifs</label>
+                    <textarea id="objectifs" placeholder="Que cherche-t-on à accomplir ?" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="ressources">Ressources disponibles</label>
+                    <textarea id="ressources" placeholder="Humaines, financières, techniques..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="contraintes">Contraintes</label>
+                    <textarea id="contraintes" placeholder="Temps, budget, compatibilité legacy..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="maturite">Maturité sécurité actuelle</label>
+                    <select id="maturite" required>
+                        <option value="1">Faible (Aucun process formalisé)</option>
+                        <option value="2">Moyenne (Scans manuels, process partiel)</option>
+                        <option value="3">Élevée (Scans automatisés, remédiation suivie)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="risques">Niveau de Risque Inhérent (1-10)</label>
+                    <div class="slider-container">
+                        <input type="range" id="risques" min="1" max="10" value="5" oninput="updateSliderVal('risques')">
+                        <span id="risques-val" class="slider-value">5</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="couts">Coûts d'implémentation estimés (1-10)</label>
+                    <div class="slider-container">
+                        <input type="range" id="couts" min="1" max="10" value="5" oninput="updateSliderVal('couts')">
+                        <span id="couts-val" class="slider-value">5</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="benefices">Bénéfices métiers attendus (1-10)</label>
+                    <div class="slider-container">
+                        <input type="range" id="benefices" min="1" max="10" value="7" oninput="updateSliderVal('benefices')">
+                        <span id="benefices-val" class="slider-value">7</span>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit">Analyser le projet</button>
+        </form>
+    </section>
+
+    <section id="results">
+        
+        <div class="result-card decision-panel">
+            <h2>Verdict du Projet : <span id="res-nom"></span></h2>
+            <div class="score-display">
+                Score : <span id="res-score">0</span>/100
+            </div>
+            <div id="res-recommendation" class="recommendation">
+                </div>
+            <p style="margin-top:20px; color:var(--text-muted);" id="res-justification"></p>
+        </div>
+
+        <div class="result-card">
+            <h3>Analyse Multi-Prisme (Les 6 Chapeaux de Bono)</h3>
+            <div class="hats-grid">
+                <div class="hat white">
+                    <h4>🤍 Blanc (Faits & Données)</h4>
+                    <p id="hat-white"></p>
+                </div>
+                <div class="hat red">
+                    <h4>❤️ Rouge (Intuition & Émotions)</h4>
+                    <p id="hat-red"></p>
+                </div>
+                <div class="hat black">
+                    <h4>🖤 Noir (Risques & Prudence)</h4>
+                    <p id="hat-black"></p>
+                </div>
+                <div class="hat yellow">
+                    <h4>💛 Jaune (Bénéfices & Optimisme)</h4>
+                    <p id="hat-yellow"></p>
+                </div>
+                <div class="hat green">
+                    <h4>💚 Vert (Créativité & Alternatives)</h4>
+                    <p id="hat-green"></p>
+                </div>
+                <div class="hat blue">
+                    <h4>💙 Bleu (Contrôle & Synthèse)</h4>
+                    <p id="hat-blue"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-card">
+            <h3>Architecture de Valeur (Business Model Canvas)</h3>
+            <div class="bmc-grid">
+                <div class="bmc-box bmc-partenaires">
+                    <h4>Partenaires Clés</h4>
+                    <p id="bmc-partenaires"></p>
+                </div>
+                <div class="bmc-box bmc-activites">
+                    <h4>Activités Clés</h4>
+                    <p>Scan de vulnérabilités, Patch Management, Reporting et Triage.</p>
+                </div>
+                <div class="bmc-box bmc-ressources">
+                    <h4>Ressources Clés</h4>
+                    <p id="bmc-ressources"></p>
+                </div>
+                <div class="bmc-box bmc-valeur">
+                    <h4>Proposition de Valeur</h4>
+                    <p id="bmc-valeur"></p>
+                </div>
+                <div class="bmc-box bmc-clients">
+                    <h4>Clients / Bénéficiaires</h4>
+                    <p>Équipes internes (DSI, Dev), Direction, Clients finaux (protection des données).</p>
+                </div>
+                <div class="bmc-box bmc-couts">
+                    <h4>Structure des Coûts</h4>
+                    <p id="bmc-couts"></p>
+                </div>
+                <div class="bmc-box bmc-benefices">
+                    <h4>Flux de Bénéfices</h4>
+                    <p id="bmc-benefices"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-card">
+            <h3>Processus Décisionnel (Modèle de Simon - IMC)</h3>
+            <div class="imc-steps">
+                <div class="imc-step">
+                    <h4>1. Intelligence</h4>
+                    <p id="imc-i"></p>
+                </div>
+                <div class="imc-step">
+                    <h4>2. Modélisation</h4>
+                    <p id="imc-m"></p>
+                </div>
+                <div class="imc-step">
+                    <h4>3. Choix</h4>
+                    <p id="imc-c"></p>
+                </div>
+            </div>
+        </div>
+
+    </section>
+</div>
+
+<script>
+    // Mise à jour des sliders en temps réel
+    function updateSliderVal(id) {
+        document.getElementById(id + '-val').textContent = document.getElementById(id).value;
+    }
+
+    // Gestion de la soumission du formulaire
+    document.getElementById('projectForm').addEventListener('submit', function(e) {
+        e.preventDefault(); // Empêche le rechargement de la page
+
+        // 1. Récupération des données
+        const data = {
+            nom: document.getElementById('nomProjet').value,
+            contexte: document.getElementById('contexte').value,
+            objectifs: document.getElementById('objectifs').value,
+            ressources: document.getElementById('ressources').value,
+            contraintes: document.getElementById('contraintes').value,
+            maturite: parseInt(document.getElementById('maturite').value),
+            risques: parseInt(document.getElementById('risques').value),
+            couts: parseInt(document.getElementById('couts').value),
+            benefices: parseInt(document.getElementById('benefices').value)
+        };
+
+        // 2. Calcul du Score de Décision (Algorithme personnalisé)
+        // Base = 30 pts. Bénéfices ajoutent max 40pts. Maturité ajoute max 15pts. 
+        // Risques et coûts réduisent le score.
+        let baseScore = 40;
+        let scoreBenefices = data.benefices * 4; // Max 40
+        let scoreMaturite = data.maturite * 5;   // Max 15
+        let penaliteRisques = data.risques * 2.5;  // Max -25
+        let penaliteCouts = data.couts * 2;      // Max -20
+
+        let scoreGlobal = Math.round(baseScore + scoreBenefices + scoreMaturite - penaliteRisques - penaliteCouts);
+        
+        // Bornage entre 0 et 100
+        scoreGlobal = Math.max(0, Math.min(100, scoreGlobal));
+
+        // 3. Détermination de la Recommandation
+        let recommendation = "";
+        let recClass = "";
+        let justification = "";
+
+        if (scoreGlobal >= 70) {
+            recommendation = "✅ Lancer le projet";
+            recClass = "rec-lancer";
+            justification = "Les bénéfices attendus surpassent largement les coûts et les risques. La maturité actuelle permet d'absorber ce changement.";
+        } else if (scoreGlobal >= 45) {
+            recommendation = "⚠️ À Améliorer / Sous conditions";
+            recClass = "rec-ameliorer";
+            justification = "Le projet est viable mais nécessite de revoir certains coûts ou de mitiger les risques avant déploiement massif.";
+        } else {
+            recommendation = "❌ Rejeter / Repousser";
+            recClass = "rec-rejeter";
+            justification = "Les risques et coûts sont trop élevés par rapport à la maturité de l'entreprise ou aux bénéfices perçus.";
+        }
+
+        // 4. Injection dynamique des données dans l'UI
+
+        // Header Décision
+        document.getElementById('res-nom').textContent = data.nom;
+        document.getElementById('res-score').textContent = scoreGlobal;
+        const recEl = document.getElementById('res-recommendation');
+        recEl.textContent = recommendation;
+        recEl.className = "recommendation " + recClass;
+        document.getElementById('res-justification').textContent = justification;
+
+        // Les 6 Chapeaux
+        document.getElementById('hat-white').textContent = `Projet de gestion des vulnérabilités nécessitant les ressources suivantes : ${data.ressources}. Maturité actuelle de niveau ${data.maturite}/3.`;
+        document.getElementById('hat-red').textContent = `Face aux contraintes (${data.contraintes}), une résistance au changement est possible de la part des équipes opérationnelles.`;
+        document.getElementById('hat-black').textContent = `Évaluation des risques (${data.risques}/10). Risque principal d'interruption de service lors des scans ou de surcharge due aux faux positifs.`;
+        document.getElementById('hat-yellow').textContent = `Valeur ajoutée de ${data.benefices}/10. Améliore significativement la posture de sécurité et facilite la conformité. Objectif atteint : ${data.objectifs}.`;
+        document.getElementById('hat-green').textContent = `Opportunité d'automatiser les processus (DevSecOps), d'intégrer l'IA pour le tri des failles ou d'utiliser le bug bounty en complément.`;
+        document.getElementById('hat-blue').textContent = `Plan d'action : Approbation basée sur un score de ${scoreGlobal}%. Nécessité d'établir des KPI clairs avant le lancement officiel.`;
+
+        // BMC
+        document.getElementById('bmc-partenaires').textContent = "Équipes IT, Editeurs d'outils de sécurité (Qualys, Tenable, etc.), Auditeurs externes.";
+        document.getElementById('bmc-ressources').textContent = `Outils de scan, Budget évalué à un niveau ${data.couts}/10, et ressources : ${data.ressources}.`;
+        document.getElementById('bmc-valeur').textContent = `Réduire la surface d'attaque, assurer la conformité et répondre à : "${data.objectifs}".`;
+        document.getElementById('bmc-couts').textContent = `Licences logicielles, temps de traitement par les équipes (niveau de coût : ${data.couts}/10).`;
+        document.getElementById('bmc-benefices').textContent = `Diminution des cyber-risques, maintien de la confiance client (niveau de bénéfice : ${data.benefices}/10).`;
+
+        // IMC
+        document.getElementById('imc-i').textContent = `Problème identifié via le contexte : "${data.contexte}". Besoin d'une visibilité accrue sur le SI.`;
+        document.getElementById('imc-m').textContent = `Analyse des contraintes (${data.contraintes}) et conception de l'architecture de scan appropriée à une maturité de niveau ${data.maturite}.`;
+        document.getElementById('imc-c').textContent = `Décision algorithmique : ${recommendation} (Score: ${scoreGlobal}/100) basée sur l'équilibre Risque/Coût/Bénéfice.`;
+
+        // 5. Affichage avec animation
+        const resultsSection = document.getElementById('results');
+        resultsSection.style.display = 'block';
+        
+        // Scroll automatique vers les résultats
+        resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+</script>
+
+</body>
+</html>
